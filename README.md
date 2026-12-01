@@ -2,7 +2,7 @@
 
 A small REST API for managing vehicle records (create, read, update, delete), built with **FastAPI**, **SQLAlchemy** and **SQLite**.
 
-Each vehicle is uniquely identified by its VIN (case-insensitive), and the API addresses vehicles by VIN.
+Each vehicle is uniquely identified by its VIN (case-insensitive), and the API addresses vehicles by their VIN.
 
 ## Tech stack
 
@@ -15,7 +15,7 @@ Each vehicle is uniquely identified by its VIN (case-insensitive), and the API a
 | Uvicorn | Server used to run the app |
 | pytest | Tests |
 
-## Getting started
+## Set up
 
 You need Python 3 (developed and tested on 3.13). From the project folder:
 
@@ -25,6 +25,7 @@ python3 -m venv venv
 source venv/bin/activate
 
 # 2. Install dependencies
+# For information on dependencies please read requirements.txt
 pip install -r requirements.txt
 
 # 3. Start the server
@@ -33,8 +34,7 @@ uvicorn main:app --reload
 
 The API is now running at <http://127.0.0.1:8000>.
 
-- Interactive API docs (try the endpoints in your browser): <http://127.0.0.1:8000/docs>
-- Health check: <http://127.0.0.1:8000/health>
+- Interactive Swagger API docs (try the endpoints in your browser): <http://127.0.0.1:8000/docs>
 
 The database file `vehicles.db` is created automatically the first time the server starts. To reset all data, stop the server and delete that file!
 
@@ -109,12 +109,12 @@ Every error is JSON with a `detail` field.
 
 ## Design decisions
 
-- **Case-insensitive unique VIN.** The database has a unique index on `lower(vin)`, so duplicates are blocked at the database level and not just in application code. Lookups also compare `lower(vin)`. If an insert or update hits the index, the app rolls back and returns `409`. There is no "check, then insert" step, so two simultaneous requests can't both succeed.
-- **400 vs 422.** FastAPI returns `422` for every bad request by default. A custom handler in `main.py` returns `400` when the body can't be parsed as a vehicle at all, and keeps `422` for a body that parses but has invalid values.
-- **Prices are returned as strings** (e.g. `"25000.50"`). Pydantic serializes `Decimal` as a string so money values never go through floating point. The API accepts either a number or a string as input.
-- **`PUT` replaces the whole vehicle** (all fields are required), including the VIN. Changing the VIN to one that already exists returns `409`.
-- **Separate request and response models.** `VehicleCreate` is what clients send; `VehicleResponse` adds the `id`.
-- **Tests use dependency overrides.** The test fixture swaps the real database for a fresh in-memory one per test, so tests are isolated and fast.
+- **Case-insensitive unique VIN:** The database has a unique index on `lower(vin)`, so duplicates are blocked at the database level and not just in application code. Lookups also compare `lower(vin)`. If an insert or update hits the index, the app rolls back and returns `409`. There is no "check, then insert" step, so two simultaneous requests can't both succeed!
+- **400 vs 422:** FastAPI returns `422` for every bad request by default. A custom handler in `main.py` returns `400` when the body can't be parsed as a vehicle at all, and keeps `422` for a body that parses but has invalid values.
+- **Prices are returned as strings:** (e.g. `"25000.50"`). Pydantic serializes `Decimal` as a string so money values never go through floating point. The API accepts either a number or a string as input.
+- **`PUT` replaces the whole vehicle:** (all fields are required), including the VIN. Changing the VIN to one that already exists returns `409`.
+- **Separate request and response models:** `VehicleCreate` is what clients send; `VehicleResponse` adds the `id`.
+- **Tests use dependency overrides:** The test fixture swaps the real database for a fresh in-memory one per test, so tests are isolated and fast.
 
 ## Project structure
 
@@ -125,7 +125,7 @@ Every error is JSON with a `detail` field.
 ├── schemas.py          # Pydantic request/response models and validation
 ├── database.py         # Engine, session, and table creation
 ├── tests/ 
-│   └──test_vehicles.py    # pytest tests
+│   └──test_vehicles.py # pytest tests
 ├── pytest.ini          # Lets pytest import the modules from the project root
 ├── requirements.txt    # Pinned dependencies
 └── README.md
